@@ -174,6 +174,9 @@ applyTextButton.addEventListener("click", () => {
 
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
+  const nextTheme = theme === "dark" ? "light" : "dark";
+  themeToggle.setAttribute("aria-label", `Switch to ${nextTheme} theme`);
+  themeToggle.title = `Switch to ${nextTheme} theme`;
   try {
     localStorage.setItem("keyrivo-theme", theme);
   } catch {
