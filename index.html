@@ -18,7 +18,7 @@
       <div class="top-actions">
         <span class="quiet-label">A little practice, often.</span>
         <button class="icon-button" id="themeToggle" type="button" aria-label="Switch colour theme" title="Switch colour theme">
-          <svg id="themeIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/></svg>
+          <svg id="themeIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42-1.42M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/></svg>
         </button>
       </div>
     </header>
@@ -36,9 +36,27 @@
             <p class="eyebrow">QUICK SESSION <span class="session-dot"></span></p>
             <h2 id="practiceTitle">Take your time.</h2>
           </div>
-          <div class="session-length">
+          <label class="session-length" for="durationSelect">
             <span class="eyebrow">DURATION</span>
-            <strong>60 <small>SEC</small></strong>
+            <select id="durationSelect" aria-label="Session duration">
+              <option value="30">30 sec</option>
+              <option value="60" selected>60 sec</option>
+              <option value="120">2 min</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="source-row" aria-label="Practice text source">
+          <button class="source-button active" id="sampleMode" type="button" aria-pressed="true">Sample text</button>
+          <button class="source-button" id="customMode" type="button" aria-pressed="false">Your own text</button>
+        </div>
+
+        <div class="custom-panel" id="customPanel" hidden>
+          <label class="sr-only" for="customText">Paste or write text to practise</label>
+          <textarea id="customText" rows="4" maxlength="1200" placeholder="Paste a paragraph, notes, or words you use every day..."></textarea>
+          <div class="custom-footer">
+            <span id="characterCount">0 / 1,200</span>
+            <button class="apply-button" id="applyText" type="button">Use this text</button>
           </div>
         </div>
 
