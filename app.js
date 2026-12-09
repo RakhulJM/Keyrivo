@@ -1,4 +1,5 @@
 const sampleText = "Good work often comes from small, deliberate improvements. Stay curious, keep a steady rhythm, and let accuracy lead the way.";
+
 const display = document.getElementById("textDisplay");
 const input = document.getElementById("typingInput");
 const wpmValue = document.getElementById("wpm");
@@ -9,89 +10,151 @@ const resetButton = document.getElementById("resetButton");
 const themeToggle = document.getElementById("themeToggle");
 const themeIcon = document.getElementById("themeIcon");
 
+const SESSION_SECONDS = 60;
 let startedAt = null;
+let deadline = null;
 let intervalId = null;
-let timeLeft = 60;
 let finished = false;
+let characterSpans = [];
 
-function renderText(typed = "") {
-  display.replaceChildren();
-  [...sampleText].forEach((character, index) => {
+function buildTextDisplay() {
+  const fragment = document.createDocumentFragment();
+  characterSpans = [...sampleText].map((character) => {
     const span = document.createElement("span");
     span.className = "char";
     span.textContent = character;
-    if (index < typed.length) span.classList.add(typed[index] === character ? "correct" : "incorrect");
-    else if (index === typed.length && !finished) span.classList.add("current");
-    display.appendChild(span);
+    fragment.appendChild(span);
+    return span;
+  });
+  display.replaceChildren(fragment);
+  updateTextDisplay("");
+}
+
+function updateTextDisplay(typed = "") {
+  characterSpans.forEach((span, index) => {
+    span.className = "char";
+    if (index < typed.length) {
+      span.classList.add(typed[index] === sampleText[index] ? "correct" : "incorrect");
+    } else if (index === typed.length && !finished) {
+      span.classList.add("current");
+    }
   });
 }
 
 function updateMetrics() {
   const typed = input.value;
   let correct = 0;
-  [...typed].forEach((character, index) => { if (character === sampleText[index]) correct += 1; });
+
+  for (let index = 0; index < typed.length; index += 1) {
+    if (typed[index] === sampleText[index]) correct += 1;
+  }
+
   const accuracy = typed.length ? Math.round((correct / typed.length) * 100) : 100;
-  const elapsedMinutes = startedAt ? Math.max((Date.now() - startedAt) / 60000, 1 / 60) : 1;
+  const elapsedMinutes = startedAt
+    ? Math.max((Date.now() - startedAt) / 60000, 1 / 60)
+    : 1;
+
   wpmValue.textContent = String(Math.round((correct / 5) / elapsedMinutes));
   accuracyValue.textContent = String(accuracy);
 }
 
-function finishSession() {
+function stopTimer() {
+  if (intervalId !== null) {
+    window.clearInterval(intervalId);
+    intervalId = null;
+  }
+}
+
+function finishSession(message = "Session complete. Take a moment to review your accuracy.") {
+  if (finished) return;
   finished = true;
-  clearInterval(intervalId);
+  stopTimer();
   input.disabled = true;
-  hint.textContent = "Session complete. Take a moment to review your accuracy.";
-  renderText(input.value);
+  hint.textContent = message;
+  updateTextDisplay(input.value);
+  updateMetrics();
+}
+
+function updateTimer() {
+  if (!deadline || finished) return;
+
+  const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  timeValue.textContent = String(remaining);
+
+  if (remaining === 0) finishSession();
 }
 
 function startTimer() {
-  if (startedAt) return;
+  if (startedAt !== null || finished) return;
+
   startedAt = Date.now();
+  deadline = startedAt + SESSION_SECONDS * 1000;
   hint.textContent = "You're in the flow. Keep going.";
-  intervalId = setInterval(() => {
-    timeLeft -= 1;
-    timeValue.textContent = String(timeLeft);
-    if (timeLeft <= 0) finishSession();
-  }, 1000);
+  intervalId = window.setInterval(updateTimer, 250);
+  updateTimer();
 }
+
+input.maxLength = sampleText.length;
 
 input.addEventListener("input", () => {
   if (finished) return;
-  if (input.value.length) startTimer();
-  renderText(input.value);
+
+  if (input.value.length > 0) startTimer();
+
+  updateTextDisplay(input.value);
   updateMetrics();
-  if (input.value.length >= sampleText.length) finishSession();
+
+  if (input.value.length === sampleText.length) {
+    finishSession("Passage complete. Take a moment to review your accuracy.");
+  }
 });
 
 function resetSession() {
-  clearInterval(intervalId);
+  stopTimer();
   startedAt = null;
-  intervalId = null;
-  timeLeft = 60;
+  deadline = null;
   finished = false;
   input.disabled = false;
   input.value = "";
-  timeValue.textContent = "60";
+  timeValue.textContent = String(SESSION_SECONDS);
   hint.textContent = "The session begins when you start typing.";
-  renderText();
+  updateTextDisplay();
   updateMetrics();
   input.focus();
 }
 
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  localStorage.setItem("keyrivo-theme", theme);
+
+  try {
+    localStorage.setItem("keyrivo-theme", theme);
+  } catch {
+    // The theme still works for this visit when storage is unavailable.
+  }
+
   themeIcon.innerHTML = theme === "dark"
     ? '<path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/>'
-    : '<path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/>';
+    : '<path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42-1.42M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/>';
 }
 
-const savedTheme = localStorage.getItem("keyrivo-theme");
-const preferredTheme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-setTheme(savedTheme || preferredTheme);
-themeToggle.addEventListener("click", () => {
-  setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
-});
+function getSavedTheme() {
+  try {
+    return localStorage.getItem("keyrivo-theme");
+  } catch {
+    return null;
+  }
+}
 
-renderText();
+const preferredTheme = window.matchMedia("(prefers-color-scheme: light)").matches
+  ? "light"
+  : "dark";
+
+setTheme(getSavedTheme() || preferredTheme);
+themeToggle.addEventListener("click", () => {
+  const currentTheme = document.documentElement.dataset.theme;
+  setTheme(currentTheme === "dark" ? "light" : "dark");
+});
+resetButton.addEventListener("click", resetSession);
+
+buildTextDisplay();
 updateMetrics();
