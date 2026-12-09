@@ -79,3 +79,41 @@ h1 em{color:var(--accent);font-style:normal}
  #typingInput{padding:15px 14px}.typing-footer{align-items:flex-start}.metrics{padding:18px 0}
  .metric strong{font-size:1.4rem}.footer{font-size:.52rem}
 }
+
+/* Interaction and accessibility refinements */
+button:focus-visible,
+select:focus-visible,
+#customText:focus-visible,
+#typingInput:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+#customText {
+  min-height: 6.5rem;
+}
+
+.apply-button,
+.source-button,
+.text-button,
+.icon-button,
+#typingInput,
+#customText {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
